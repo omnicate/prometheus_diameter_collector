@@ -119,31 +119,26 @@ gather_connection(SvcName, Peer, Values, Stats) ->
     add([connections, [{svc, SvcName}, {peer, Peer}, {type, Type},
 		       {state, State}, {protocol, Connection}]], 1, Stats).
 
-gather_statistics(SvcName, Peer, S, Apps, Stats) ->
+gather_statistics(_SvcName, _Peer, S, Apps, Stats) ->
     lists:foldl(
       fun({{{_, _, 1} = Msg, Direction}, Cnt}, S1) ->
-	      add([messages, [{svc, SvcName}, {peer, Peer},
-			      {direction, Direction},
+	      add([messages, [{direction, Direction},
 			      {type, msg_type(Msg)},
 			      {msg, msg_name(Msg, Apps)}]], Cnt, S1);
 	 ({{Msg, Direction, {'Result-Code', RC}}, Cnt}, S1) ->
-	      add([messages, [{svc, SvcName}, {peer, Peer},
-			      {direction, Direction},
+	      add([messages, [{direction, Direction},
 			      {type, msg_type(Msg)},
 			      {msg, msg_name(Msg, Apps)},
 			      {rc, RC}]], Cnt, S1);
 	 ({{Msg, _Direction, error}, Cnt}, S1) ->
-              add([errors,[{svc, SvcName}, {peer, Peer},
-                           {error, Msg}]], Cnt, S1);
+              add([errors,[{error, Msg}]], Cnt, S1);
 	 ({{Msg, Direction, Result}, Cnt}, S1) when is_atom(Result) ->
-	      add([messages, [{svc, SvcName}, {peer, Peer},
-			      {direction, Direction},
+	      add([messages, [{direction, Direction},
 			      {type, msg_type(Msg)},
 			      {msg, msg_name(Msg, Apps)},
 			      {rc, Result}]], Cnt, S1);
 	 ({Error, Cnt}, S1) when is_atom(Error) ->
-	      add([errors,[{svc, SvcName}, {peer, Peer},
-			      {error, Error}]], Cnt, S1);
+	      add([errors,[{error, Error}]], Cnt, S1);
 	 (_, S1) ->
 	      S1
       end, Stats, S).
