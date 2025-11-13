@@ -27,10 +27,25 @@ Type: gauge
 Labels: svc, peer, type, state, protocol.<br />
 Number of connections to peers.
 
-* `diameter_messages`<br />
+* `diameter_sent_requests`
 Type: gauge
-Labels: svc, peer, direction, type, msg, Result-Code.<br />
-Number of requests.
+Labels: msg.
+Number of sent request messages.
+
+* `diameter_received_requests`
+Type: gauge
+Labels: msg.
+Number of received request messages.
+
+* `diameter_sent_answers`
+Type: gauge
+Labels: msg, rc.
+Number of sent answer messages.
+
+* `diameter_received_answers`
+Type: gauge
+Labels: msg, rc.
+Number of received answer messages.
 
 * `diameter_errors`<br />
   Type: gauge

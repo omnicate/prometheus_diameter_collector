@@ -31,7 +31,10 @@
 
 -define(METRICS, [{applications, gauge, "Number of installed DIAMETER applications."},
 		  {connections, gauge, "Number of connections to peers."},
-		  {messages, gauge, "Number of requests."},
+		  {sent_requests, gauge, "Number of sent request messages."},
+		  {received_requests, gauge, "Number of received request messages."},
+		  {sent_answers, gauge, "Number of sent answer messages."},
+		  {received_answers, gauge, "Number of received answer messages."},
 		  {errors, gauge, "Number of errors."}]).
 
 %%====================================================================
@@ -121,32 +124,37 @@ gather_connection(SvcName, Peer, Values, Stats) ->
 
 gather_statistics(_SvcName, _Peer, S, Apps, Stats) ->
     lists:foldl(
-      fun({{{_, _, 1} = Msg, Direction}, Cnt}, S1) ->
-	      add([messages, [{direction, Direction},
-			      {type, msg_type(Msg)},
-			      {msg, msg_name(Msg, Apps)}]], Cnt, S1);
-	 ({{Msg, Direction, {'Result-Code', RC}}, Cnt}, S1) ->
-	      add([messages, [{direction, Direction},
-			      {type, msg_type(Msg)},
-			      {msg, msg_name(Msg, Apps)},
-			      {rc, RC}]], Cnt, S1);
-	 ({{Msg, _Direction, error}, Cnt}, S1) ->
-              add([errors,[{error, Msg}]], Cnt, S1);
-	 ({{Msg, Direction, Result}, Cnt}, S1) when is_atom(Result) ->
-	      add([messages, [{direction, Direction},
-			      {type, msg_type(Msg)},
-			      {msg, msg_name(Msg, Apps)},
-			      {rc, Result}]], Cnt, S1);
-	 ({Error, Cnt}, S1) when is_atom(Error) ->
-	      add([errors,[{error, Error}]], Cnt, S1);
-	 (_, S1) ->
-	      S1
-      end, Stats, S).
+      fun({{{_, _, 1} = Msg, send}, Cnt}, S1) ->
+          add([sent_requests, [{msg, msg_name(Msg, Apps)}]], Cnt, S1);
 
-msg_type({_, 0}) -> answer;
-msg_type({_, 1}) -> request;
-msg_type({_, _, 0}) -> answer;
-msg_type({_, _, 1}) -> request.
+		({{{_, _, 1} = Msg, recv}, Cnt}, S1) ->
+          add([received_requests, [{msg, msg_name(Msg, Apps)}]], Cnt, S1);
+         
+         ({{Msg, send, {'Result-Code', RC}}, Cnt}, S1) ->
+          add([sent_answers, [{msg, msg_name(Msg, Apps)},
+                            {rc, RC}]], Cnt, S1);
+
+         ({{Msg, recv, {'Result-Code', RC}}, Cnt}, S1) ->
+          add([received_answers, [{msg, msg_name(Msg, Apps)},
+                            {rc, RC}]], Cnt, S1);
+         
+         ({{Msg, _Direction, error}, Cnt}, S1) ->
+          add([errors, [{error, Msg}]], Cnt, S1);
+         
+         ({{Msg, send, Result}, Cnt}, S1) when is_atom(Result) ->
+          add([sent_answers, [{msg, msg_name(Msg, Apps)},
+                            {rc, Result}]], Cnt, S1);
+
+		({{Msg, recv, Result}, Cnt}, S1) when is_atom(Result) ->
+          add([received_answers, [{msg, msg_name(Msg, Apps)},
+                            {rc, Result}]], Cnt, S1);
+         
+         ({Error, Cnt}, S1) when is_atom(Error) ->
+          add([errors, [{error, Error}]], Cnt, S1);
+         
+         (_, S1) ->
+          S1
+      end, Stats, S).
 
 try_dict(Dict, {_, CmdCode, Rbit} = Cmd) ->
     case code:is_loaded(Dict) of

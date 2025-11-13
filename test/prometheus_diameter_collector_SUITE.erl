@@ -119,10 +119,13 @@ diameter_connections(_Config) ->
 
 %% -------------------------------------------------------------------
 diameter_messages() ->
-    [{doc, "Check diameter messages"}].
+    [{doc, "Check diameter message metrics - sent and received requests and answers"}].
 diameter_messages(_Config) ->
     Metrics = prometheus_text_format:format(pdc),
-    ?match({match, _}, re:run(Metrics, "diameter_messages")).
+    ?match({match, _}, re:run(Metrics, "diameter_sent_requests")),
+    ?match({match, _}, re:run(Metrics, "diameter_received_requests")),
+    ?match({match, _}, re:run(Metrics, "diameter_sent_answers")),
+    ?match({match, _}, re:run(Metrics, "diameter_received_answers")).
 
 %% -------------------------------------------------------------------
 gather_statistics() ->
@@ -131,8 +134,9 @@ gather_statistics(_Config) ->
     S = [{{{0,257,1},send},1},
          {{{unknown,0},recv,discarded},2618},
          {{{0,257,0},recv,{'Result-Code',2001}},1}],
-    R = #{messages => #{
-        [{svc,testsvc}, {peer,<<"testpeer">>}, {direction,recv}, {type,answer}, {msg,'CEA'}, {rc,2001}] => 1,
-        [{svc,testsvc}, {peer,<<"testpeer">>}, {direction,recv}, {type,answer}, {msg,unknown}, {rc,discarded}] => 2618,
-        [{svc,testsvc}, {peer,<<"testpeer">>}, {direction,send}, {type,request}, {msg,'CER'}] => 1}},
+    R = #{sent_requests => #{
+              [{msg,'CER'}] => 1},
+          received_answers => #{
+              [{msg,'CEA'}, {rc,2001}] => 1,
+              [{msg,unknown}, {rc,discarded}] => 2618}},
     ?match(R, prometheus_diameter_collector:gather_statistics(testsvc, <<"testpeer">>, S, [], #{})).
