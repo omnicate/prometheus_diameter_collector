@@ -124,36 +124,34 @@ gather_connection(SvcName, Peer, Values, Stats) ->
 
 gather_statistics(_SvcName, _Peer, S, Apps, Stats) ->
     lists:foldl(
-      fun({{{_, _, 1} = Msg, send}, Cnt}, S1) ->
-          add([sent_requests, [{msg, msg_name(Msg, Apps)}]], Cnt, S1);
-
-		({{{_, _, 1} = Msg, recv}, Cnt}, S1) ->
-          add([received_requests, [{msg, msg_name(Msg, Apps)}]], Cnt, S1);
-         
-         ({{Msg, send, {'Result-Code', RC}}, Cnt}, S1) ->
-          add([sent_answers, [{msg, msg_name(Msg, Apps)},
-                            {rc, RC}]], Cnt, S1);
-
-         ({{Msg, recv, {'Result-Code', RC}}, Cnt}, S1) ->
-          add([received_answers, [{msg, msg_name(Msg, Apps)},
-                            {rc, RC}]], Cnt, S1);
-         
-         ({{Msg, _Direction, error}, Cnt}, S1) ->
-          add([errors, [{error, Msg}]], Cnt, S1);
-         
-         ({{Msg, send, Result}, Cnt}, S1) when is_atom(Result) ->
-          add([sent_answers, [{msg, msg_name(Msg, Apps)},
-                            {rc, Result}]], Cnt, S1);
-
-		({{Msg, recv, Result}, Cnt}, S1) when is_atom(Result) ->
-          add([received_answers, [{msg, msg_name(Msg, Apps)},
-                            {rc, Result}]], Cnt, S1);
-         
-         ({Error, Cnt}, S1) when is_atom(Error) ->
-          add([errors, [{error, Error}]], Cnt, S1);
-         
-         (_, S1) ->
-          S1
+      fun({{{AppId, _, 1} = Msg, send}, Cnt}, S1) ->
+	      add([sent_requests, [{application, AppId},
+				   {msg, msg_name(Msg, Apps)}]], Cnt, S1);
+	 ({{{AppId, _, 1} = Msg, recv}, Cnt}, S1) ->
+	      add([received_requests, [{application, AppId},
+				       {msg, msg_name(Msg, Apps)}]], Cnt, S1);
+	 ({{{AppId, _, 0} = Msg, send, {'Result-Code', RC}}, Cnt}, S1) ->
+	      add([sent_answers, [{application, AppId},
+				  {msg, msg_name(Msg, Apps)},
+				  {rc, RC}]], Cnt, S1);
+	 ({{{AppId, _, 0} = Msg, recv, {'Result-Code', RC}}, Cnt}, S1) ->
+	      add([received_answers, [{application, AppId},
+				      {msg, msg_name(Msg, Apps)},
+				      {rc, RC}]], Cnt, S1);
+	 ({{Msg, _Direction, error}, Cnt}, S1) ->
+	      add([errors, [{error, Msg}]], Cnt, S1);
+	 ({{{AppId, _, 0} = Msg, send, Result}, Cnt}, S1) when is_atom(Result) ->
+	      add([sent_answers, [{application, AppId},
+				  {msg, msg_name(Msg, Apps)},
+				  {rc, Result}]], Cnt, S1);
+	 ({{{AppId, _, 0} = Msg, recv, Result}, Cnt}, S1) when is_atom(Result) ->
+	      add([received_answers, [{application, AppId},
+				      {msg, msg_name(Msg, Apps)},
+				      {rc, Result}]], Cnt, S1);
+	 ({Error, Cnt}, S1) when is_atom(Error) ->
+	      add([errors, [{error, Error}]], Cnt, S1);
+	 (_, S1) ->
+	      S1
       end, Stats, S).
 
 try_dict(Dict, {_, CmdCode, Rbit} = Cmd) ->
