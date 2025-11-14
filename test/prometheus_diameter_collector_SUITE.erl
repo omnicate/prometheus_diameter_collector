@@ -132,9 +132,11 @@ gather_statistics() ->
     [{doc, "Check gather statistics - verify the stat collection"}].
 gather_statistics(_Config) ->
     S = [{{{0,257,1},send},1},
+         {{{unknown,0},recv,discarded},2618},
          {{{0,257,0},recv,{'Result-Code',2001}},1}],
-    R = #{sent_requests => #{
-              [{application,0}, {msg,'CER'}] => 1},
-          received_answers => #{
-              [{application,0}, {msg,'CEA'}, {rc,2001}] => 1}},
+    R = #{sent_requests =>
+	          #{[{application,0}, {msg,'CER'}] => 1},
+	      received_answers =>
+	          #{[{application,0}, {msg,'CEA'}, {rc,2001}] => 1,
+		        [{application,unknown}, {msg,unknown}, {rc,discarded}] => 2618}},
     ?match(R, prometheus_diameter_collector:gather_statistics(testsvc, <<"testpeer">>, S, [], #{})).

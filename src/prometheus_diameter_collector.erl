@@ -124,35 +124,33 @@ gather_connection(SvcName, Peer, Values, Stats) ->
 
 gather_statistics(_SvcName, _Peer, S, Apps, Stats) ->
     lists:foldl(
-      fun({{{AppId, _, 1} = Msg, send}, Cnt}, S1) ->
-	      add([sent_requests, [{application, AppId},
+      fun({{Msg, Direction}, Cnt}, S1) ->
+	      add([metric_name(Msg, Direction), [{application, application_id(Msg)},
 				   {msg, msg_name(Msg, Apps)}]], Cnt, S1);
-	 ({{{AppId, _, 1} = Msg, recv}, Cnt}, S1) ->
-	      add([received_requests, [{application, AppId},
-				       {msg, msg_name(Msg, Apps)}]], Cnt, S1);
-	 ({{{AppId, _, 0} = Msg, send, {'Result-Code', RC}}, Cnt}, S1) ->
-	      add([sent_answers, [{application, AppId},
-				  {msg, msg_name(Msg, Apps)},
-				  {rc, RC}]], Cnt, S1);
-	 ({{{AppId, _, 0} = Msg, recv, {'Result-Code', RC}}, Cnt}, S1) ->
-	      add([received_answers, [{application, AppId},
+	 ({{Msg, Direction, {'Result-Code', RC}}, Cnt}, S1) ->
+	      add([metric_name(Msg, Direction), [{application, application_id(Msg)},
 				      {msg, msg_name(Msg, Apps)},
 				      {rc, RC}]], Cnt, S1);
 	 ({{Msg, _Direction, error}, Cnt}, S1) ->
 	      add([errors, [{error, Msg}]], Cnt, S1);
-	 ({{{AppId, _, 0} = Msg, send, Result}, Cnt}, S1) when is_atom(Result) ->
-	      add([sent_answers, [{application, AppId},
+	 ({{Msg, Direction, Result}, Cnt}, S1) when is_atom(Result) ->
+	      add([metric_name(Msg, Direction), [{application, application_id(Msg)},
 				  {msg, msg_name(Msg, Apps)},
 				  {rc, Result}]], Cnt, S1);
-	 ({{{AppId, _, 0} = Msg, recv, Result}, Cnt}, S1) when is_atom(Result) ->
-	      add([received_answers, [{application, AppId},
-				      {msg, msg_name(Msg, Apps)},
-				      {rc, Result}]], Cnt, S1);
 	 ({Error, Cnt}, S1) when is_atom(Error) ->
 	      add([errors, [{error, Error}]], Cnt, S1);
 	 (_, S1) ->
 	      S1
       end, Stats, S).
+
+metric_name({_, 1}, send) -> sent_requests;
+metric_name({_, 1}, recv) -> received_requests;
+metric_name({_, _, 1}, send) -> sent_requests;
+metric_name({_, _, 1}, recv) -> received_requests;
+metric_name({_, 0}, send) -> sent_answers;
+metric_name({_, 0}, recv) -> received_answers;
+metric_name({_, _, 0}, send) -> sent_answers;
+metric_name({_, _, 0}, recv) -> received_answers.
 
 try_dict(Dict, {_, CmdCode, Rbit} = Cmd) ->
     case code:is_loaded(Dict) of
@@ -185,4 +183,9 @@ msg_name({ApplId, _, _} = Cmd, Apps) ->
 	    Cmd
     end;
 msg_name(_, _Apps) -> 
+    unknown.
+
+application_id({ApplId, _, _}) ->
+    ApplId;
+application_id(_) ->
     unknown.
