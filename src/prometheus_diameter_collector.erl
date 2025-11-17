@@ -31,10 +31,10 @@
 
 -define(METRICS, [{applications, gauge, "Number of installed DIAMETER applications."},
 		  {connections, gauge, "Number of connections to peers."},
-		  {sent_requests, gauge, "Number of sent request messages."},
-		  {received_requests, gauge, "Number of received request messages."},
-		  {sent_answers, gauge, "Number of sent answer messages."},
-		  {received_answers, gauge, "Number of received answer messages."},
+		  {sent_requests_total, gauge, "Number of sent request messages."},
+		  {received_requests_total, gauge, "Number of received request messages."},
+		  {sent_answers_total, gauge, "Number of sent answer messages."},
+		  {received_answers_total, gauge, "Number of received answer messages."},
 		  {errors, gauge, "Number of errors."}]).
 
 %%====================================================================
