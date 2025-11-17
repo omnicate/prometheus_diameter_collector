@@ -122,10 +122,10 @@ diameter_messages() ->
     [{doc, "Check diameter message metrics - sent and received requests and answers"}].
 diameter_messages(_Config) ->
     Metrics = prometheus_text_format:format(pdc),
-    ?match({match, _}, re:run(Metrics, "diameter_sent_requests")),
-    ?match({match, _}, re:run(Metrics, "diameter_received_requests")),
-    ?match({match, _}, re:run(Metrics, "diameter_sent_answers")),
-    ?match({match, _}, re:run(Metrics, "diameter_received_answers")).
+    ?match({match, _}, re:run(Metrics, "diameter_sent_requests_total")),
+    ?match({match, _}, re:run(Metrics, "diameter_received_requests_total")),
+    ?match({match, _}, re:run(Metrics, "diameter_sent_answers_total")),
+    ?match({match, _}, re:run(Metrics, "diameter_received_answers_total")).
 
 %% -------------------------------------------------------------------
 gather_statistics() ->
@@ -134,9 +134,9 @@ gather_statistics(_Config) ->
     S = [{{{0,257,1},send},1},
          {{{unknown,0},recv,discarded},2618},
          {{{0,257,0},recv,{'Result-Code',2001}},1}],
-    R = #{sent_requests =>
+    R = #{sent_requests_total =>
 	          #{[{application,0}, {msg,'CER'}] => 1},
-	      received_answers =>
+	      received_answers_total =>
 	          #{[{application,0}, {msg,'CEA'}, {rc,2001}] => 1,
 		        [{application,unknown}, {msg,unknown}, {rc,discarded}] => 2618}},
     ?match(R, prometheus_diameter_collector:gather_statistics(testsvc, <<"testpeer">>, S, [], #{})).

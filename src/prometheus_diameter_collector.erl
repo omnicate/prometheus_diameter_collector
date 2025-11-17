@@ -143,14 +143,14 @@ gather_statistics(_SvcName, _Peer, S, Apps, Stats) ->
 	      S1
       end, Stats, S).
 
-metric_name({_, 1}, send) -> sent_requests;
-metric_name({_, 1}, recv) -> received_requests;
-metric_name({_, _, 1}, send) -> sent_requests;
-metric_name({_, _, 1}, recv) -> received_requests;
-metric_name({_, 0}, send) -> sent_answers;
-metric_name({_, 0}, recv) -> received_answers;
-metric_name({_, _, 0}, send) -> sent_answers;
-metric_name({_, _, 0}, recv) -> received_answers.
+metric_name({_, 1}, send) -> sent_requests_total;
+metric_name({_, 1}, recv) -> received_requests_total;
+metric_name({_, _, 1}, send) -> sent_requests_total;
+metric_name({_, _, 1}, recv) -> received_requests_total;
+metric_name({_, 0}, send) -> sent_answers_total;
+metric_name({_, 0}, recv) -> received_answers_total;
+metric_name({_, _, 0}, send) -> sent_answers_total;
+metric_name({_, _, 0}, recv) -> received_answers_total.
 
 try_dict(Dict, {_, CmdCode, Rbit} = Cmd) ->
     case code:is_loaded(Dict) of
