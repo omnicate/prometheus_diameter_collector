@@ -29,13 +29,13 @@
 
 -define(METRIC_NAME_PREFIX, "diameter_").
 
--define(METRICS, [{applications, gauge, "Number of installed DIAMETER applications."},
-		  {connections, gauge, "Number of connections to peers."},
+-define(METRICS, [{applications_total, gauge, "Number of installed DIAMETER applications."},
+		  {connections_total, gauge, "Number of connections to peers."},
 		  {sent_requests_total, gauge, "Number of sent request messages."},
 		  {received_requests_total, gauge, "Number of received request messages."},
 		  {sent_answers_total, gauge, "Number of sent answer messages."},
 		  {received_answers_total, gauge, "Number of received answer messages."},
-		  {errors, gauge, "Number of errors."}]).
+		  {errors_total, gauge, "Number of errors."}]).
 
 %%====================================================================
 %% Collector API
@@ -86,7 +86,7 @@ gather() ->
 gather_service(SvcName, Info, Stats) ->
     lists:foldl(
       fun({applications, Apps}, S0) ->
-	      add([applications, [{svc, SvcName}]], length(Apps), S0);
+	      add([applications_total, [{svc, SvcName}]], length(Apps), S0);
 	 ({peers, Peers}, S0) ->
 	      Apps = proplists:get_value(applications, Info, []),
 	      lists:foldl(
@@ -119,7 +119,7 @@ gather_connection(SvcName, Peer, Values, Stats) ->
 		     diameter_sctp -> sctp;
 		     OtherTP -> OtherTP
 		 end,
-    add([connections, [{svc, SvcName}, {peer, Peer}, {type, Type},
+    add([connections_total, [{svc, SvcName}, {peer, Peer}, {type, Type},
 		       {state, State}, {protocol, Connection}]], 1, Stats).
 
 gather_statistics(_SvcName, _Peer, S, Apps, Stats) ->
@@ -132,13 +132,13 @@ gather_statistics(_SvcName, _Peer, S, Apps, Stats) ->
 				      {msg, msg_name(Msg, Apps)},
 				      {rc, RC}]], Cnt, S1);
 	 ({{Msg, _Direction, error}, Cnt}, S1) ->
-	      add([errors, [{error, Msg}]], Cnt, S1);
+	      add([errors_total, [{error, Msg}]], Cnt, S1);
 	 ({{Msg, Direction, Result}, Cnt}, S1) when is_atom(Result) ->
 	      add([metric_name(Msg, Direction), [{application, application_id(Msg)},
 				  {msg, msg_name(Msg, Apps)},
 				  {rc, Result}]], Cnt, S1);
 	 ({Error, Cnt}, S1) when is_atom(Error) ->
-	      add([errors, [{error, Error}]], Cnt, S1);
+	      add([errors_total, [{error, Error}]], Cnt, S1);
 	 (_, S1) ->
 	      S1
       end, Stats, S).

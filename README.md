@@ -17,12 +17,12 @@ Build
 Metrics
 -------
 
-* `diameter_applications`<br />
+* `diameter_applications_total`<br />
 Type: gauge
 Labels: svc.<br />
 Number of installed DIAMETER applications.
 
-* `diameter_connections`<br />
+* `diameter_connections_total`<br />
 Type: gauge
 Labels: svc, peer, type, state, protocol.<br />
 Number of connections to peers.
@@ -47,7 +47,7 @@ Type: gauge
 Labels: msg, rc.<br />
 Number of received answer messages.
 
-* `diameter_errors`<br />
+* `diameter_errors_total`<br />
   Type: gauge
   Labels: svc, peer, error.<br />
   Number of errors.

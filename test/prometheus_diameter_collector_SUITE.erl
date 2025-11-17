@@ -108,14 +108,14 @@ diameter_applications() ->
     [{doc, "Check diameter applications"}].
 diameter_applications(_Config) ->
     Metrics = prometheus_text_format:format(pdc),
-    ?match({match, _}, re:run(Metrics, "diameter_applications")).
+    ?match({match, _}, re:run(Metrics, "diameter_applications_total")).
 
 %% -------------------------------------------------------------------
 diameter_connections() ->
     [{doc, "Check diameter connections"}].
 diameter_connections(_Config) ->
     Metrics = prometheus_text_format:format(pdc),
-    ?match({match, _}, re:run(Metrics, "diameter_connections")).
+    ?match({match, _}, re:run(Metrics, "diameter_connections_total")).
 
 %% -------------------------------------------------------------------
 diameter_messages() ->
