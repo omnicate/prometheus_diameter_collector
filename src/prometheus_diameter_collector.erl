@@ -131,8 +131,7 @@ gather_statistics(_SvcName, _Peer, S, Apps, Stats) ->
 	      add([metric_name(Msg, Direction), [{application_id, application_id(Msg)},
 						 {msg, msg_name(Msg, Apps)},
 						 {result_code, RC}]], Cnt, S1);
-	 ({{Msg, Direction, {_ExpResult, VendorId, ExpRC}}, Cnt}, S1)
-	      when is_integer(VendorId), is_integer(ExpRC) ->
+	 ({{Msg, Direction, {_ExpResult, _VendorId, ExpRC}}, Cnt}, S1)
 	      add([metric_name(Msg, Direction), [{application_id, application_id(Msg)},
 						 {msg, msg_name(Msg, Apps)},
 						 {experimental_result_code, ExpRC}]], Cnt, S1);
