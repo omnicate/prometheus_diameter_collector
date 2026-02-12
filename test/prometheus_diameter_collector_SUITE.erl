@@ -133,10 +133,12 @@ gather_statistics() ->
 gather_statistics(_Config) ->
     S = [{{{0,257,1},send},1},
          {{{unknown,0},recv,discarded},2618},
-         {{{0,257,0},recv,{'Result-Code',2001}},1}],
+         {{{0,257,0},recv,{'Result-Code',2001}},1},
+         {{{0,257,0},recv,{'S6a_Experimental-Result',10415,5001}},5}],
     R = #{sent_requests_total =>
-	          #{[{application,0}, {msg,'CER'}] => 1},
+	          #{[{application_id,0}, {msg,'CER'}] => 1},
 	      received_answers_total =>
-	          #{[{application,0}, {msg,'CEA'}, {rc,2001}] => 1,
-		        [{application,unknown}, {msg,unknown}, {rc,discarded}] => 2618}},
+	          #{[{application_id,0}, {msg,'CEA'}, {result_code,2001}] => 1,
+		        [{application_id,unknown}, {msg,unknown}, {result_code,discarded}] => 2618,
+                [{application_id,0}, {msg,'CEA'}, {experimental_result_code,5001}] => 5}},
     ?match(R, prometheus_diameter_collector:gather_statistics(testsvc, <<"testpeer">>, S, [], #{})).

@@ -125,18 +125,22 @@ gather_connection(SvcName, Peer, Values, Stats) ->
 gather_statistics(_SvcName, _Peer, S, Apps, Stats) ->
     lists:foldl(
       fun({{Msg, Direction}, Cnt}, S1) ->
-	      add([metric_name(Msg, Direction), [{application, application_id(Msg)},
-				   {msg, msg_name(Msg, Apps)}]], Cnt, S1);
+	      add([metric_name(Msg, Direction), [{application_id, application_id(Msg)},
+						 {msg, msg_name(Msg, Apps)}]], Cnt, S1);
 	 ({{Msg, Direction, {'Result-Code', RC}}, Cnt}, S1) ->
-	      add([metric_name(Msg, Direction), [{application, application_id(Msg)},
-				      {msg, msg_name(Msg, Apps)},
-				      {rc, RC}]], Cnt, S1);
+	      add([metric_name(Msg, Direction), [{application_id, application_id(Msg)},
+						 {msg, msg_name(Msg, Apps)},
+						 {result_code, RC}]], Cnt, S1);
+	 ({{Msg, Direction, {_ExpResult, _VendorId, ExpRC}}, Cnt}, S1)
+	      add([metric_name(Msg, Direction), [{application_id, application_id(Msg)},
+						 {msg, msg_name(Msg, Apps)},
+						 {experimental_result_code, ExpRC}]], Cnt, S1);
 	 ({{Msg, _Direction, error}, Cnt}, S1) ->
 	      add([errors_total, [{error, Msg}]], Cnt, S1);
 	 ({{Msg, Direction, Result}, Cnt}, S1) when is_atom(Result) ->
-	      add([metric_name(Msg, Direction), [{application, application_id(Msg)},
-				  {msg, msg_name(Msg, Apps)},
-				  {rc, Result}]], Cnt, S1);
+	      add([metric_name(Msg, Direction), [{application_id, application_id(Msg)},
+						 {msg, msg_name(Msg, Apps)},
+						 {result_code, Result}]], Cnt, S1);
 	 ({Error, Cnt}, S1) when is_atom(Error) ->
 	      add([errors_total, [{error, Error}]], Cnt, S1);
 	 (_, S1) ->
