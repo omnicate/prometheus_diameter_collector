@@ -29,10 +29,13 @@
 
 -define(METRIC_NAME_PREFIX, "diameter_").
 
--define(METRICS, [{applications, gauge, "Number of installed DIAMETER applications."},
-		  {connections, gauge, "Number of connections to peers."},
-		  {messages, gauge, "Number of requests."},
-		  {errors, gauge, "Number of errors."}]).
+-define(METRICS, [{applications_total, gauge, "Number of installed DIAMETER applications."},
+		  {connections_total, gauge, "Number of connections to peers."},
+		  {sent_requests_total, gauge, "Number of sent request messages."},
+		  {received_requests_total, gauge, "Number of received request messages."},
+		  {sent_answers_total, gauge, "Number of sent answer messages."},
+		  {received_answers_total, gauge, "Number of received answer messages."},
+		  {errors_total, gauge, "Number of errors."}]).
 
 %%====================================================================
 %% Collector API
@@ -83,7 +86,7 @@ gather() ->
 gather_service(SvcName, Info, Stats) ->
     lists:foldl(
       fun({applications, Apps}, S0) ->
-	      add([applications, [{svc, SvcName}]], length(Apps), S0);
+	      add([applications_total, [{svc, SvcName}]], length(Apps), S0);
 	 ({peers, Peers}, S0) ->
 	      Apps = proplists:get_value(applications, Info, []),
 	      lists:foldl(
@@ -116,42 +119,42 @@ gather_connection(SvcName, Peer, Values, Stats) ->
 		     diameter_sctp -> sctp;
 		     OtherTP -> OtherTP
 		 end,
-    add([connections, [{svc, SvcName}, {peer, Peer}, {type, Type},
+    add([connections_total, [{svc, SvcName}, {peer, Peer}, {type, Type},
 		       {state, State}, {protocol, Connection}]], 1, Stats).
 
-gather_statistics(SvcName, Peer, S, Apps, Stats) ->
+gather_statistics(_SvcName, _Peer, S, Apps, Stats) ->
     lists:foldl(
-      fun({{{_, _, 1} = Msg, Direction}, Cnt}, S1) ->
-	      add([messages, [{svc, SvcName}, {peer, Peer},
-			      {direction, Direction},
-			      {type, msg_type(Msg)},
-			      {msg, msg_name(Msg, Apps)}]], Cnt, S1);
+      fun({{Msg, Direction}, Cnt}, S1) ->
+	      add([metric_name(Msg, Direction), [{application_id, application_id(Msg)},
+						 {msg, msg_name(Msg, Apps)}]], Cnt, S1);
 	 ({{Msg, Direction, {'Result-Code', RC}}, Cnt}, S1) ->
-	      add([messages, [{svc, SvcName}, {peer, Peer},
-			      {direction, Direction},
-			      {type, msg_type(Msg)},
-			      {msg, msg_name(Msg, Apps)},
-			      {rc, RC}]], Cnt, S1);
+	      add([metric_name(Msg, Direction), [{application_id, application_id(Msg)},
+						 {msg, msg_name(Msg, Apps)},
+						 {result_code, RC}]], Cnt, S1);
+	 ({{Msg, Direction, {_ExpResult, _VendorId, ExpRC}}, Cnt}, S1)
+	      add([metric_name(Msg, Direction), [{application_id, application_id(Msg)},
+						 {msg, msg_name(Msg, Apps)},
+						 {experimental_result_code, ExpRC}]], Cnt, S1);
 	 ({{Msg, _Direction, error}, Cnt}, S1) ->
-              add([errors,[{svc, SvcName}, {peer, Peer},
-                           {error, Msg}]], Cnt, S1);
+	      add([errors_total, [{error, Msg}]], Cnt, S1);
 	 ({{Msg, Direction, Result}, Cnt}, S1) when is_atom(Result) ->
-	      add([messages, [{svc, SvcName}, {peer, Peer},
-			      {direction, Direction},
-			      {type, msg_type(Msg)},
-			      {msg, msg_name(Msg, Apps)},
-			      {rc, Result}]], Cnt, S1);
+	      add([metric_name(Msg, Direction), [{application_id, application_id(Msg)},
+						 {msg, msg_name(Msg, Apps)},
+						 {result_code, Result}]], Cnt, S1);
 	 ({Error, Cnt}, S1) when is_atom(Error) ->
-	      add([errors,[{svc, SvcName}, {peer, Peer},
-			      {error, Error}]], Cnt, S1);
+	      add([errors_total, [{error, Error}]], Cnt, S1);
 	 (_, S1) ->
 	      S1
       end, Stats, S).
 
-msg_type({_, 0}) -> answer;
-msg_type({_, 1}) -> request;
-msg_type({_, _, 0}) -> answer;
-msg_type({_, _, 1}) -> request.
+metric_name({_, 1}, send) -> sent_requests_total;
+metric_name({_, 1}, recv) -> received_requests_total;
+metric_name({_, _, 1}, send) -> sent_requests_total;
+metric_name({_, _, 1}, recv) -> received_requests_total;
+metric_name({_, 0}, send) -> sent_answers_total;
+metric_name({_, 0}, recv) -> received_answers_total;
+metric_name({_, _, 0}, send) -> sent_answers_total;
+metric_name({_, _, 0}, recv) -> received_answers_total.
 
 try_dict(Dict, {_, CmdCode, Rbit} = Cmd) ->
     case code:is_loaded(Dict) of
@@ -184,4 +187,9 @@ msg_name({ApplId, _, _} = Cmd, Apps) ->
 	    Cmd
     end;
 msg_name(_, _Apps) -> 
+    unknown.
+
+application_id({ApplId, _, _}) ->
+    ApplId;
+application_id(_) ->
     unknown.

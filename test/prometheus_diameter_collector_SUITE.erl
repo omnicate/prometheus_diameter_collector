@@ -108,21 +108,24 @@ diameter_applications() ->
     [{doc, "Check diameter applications"}].
 diameter_applications(_Config) ->
     Metrics = prometheus_text_format:format(pdc),
-    ?match({match, _}, re:run(Metrics, "diameter_applications")).
+    ?match({match, _}, re:run(Metrics, "diameter_applications_total")).
 
 %% -------------------------------------------------------------------
 diameter_connections() ->
     [{doc, "Check diameter connections"}].
 diameter_connections(_Config) ->
     Metrics = prometheus_text_format:format(pdc),
-    ?match({match, _}, re:run(Metrics, "diameter_connections")).
+    ?match({match, _}, re:run(Metrics, "diameter_connections_total")).
 
 %% -------------------------------------------------------------------
 diameter_messages() ->
-    [{doc, "Check diameter messages"}].
+    [{doc, "Check diameter message metrics - sent and received requests and answers"}].
 diameter_messages(_Config) ->
     Metrics = prometheus_text_format:format(pdc),
-    ?match({match, _}, re:run(Metrics, "diameter_messages")).
+    ?match({match, _}, re:run(Metrics, "diameter_sent_requests_total")),
+    ?match({match, _}, re:run(Metrics, "diameter_received_requests_total")),
+    ?match({match, _}, re:run(Metrics, "diameter_sent_answers_total")),
+    ?match({match, _}, re:run(Metrics, "diameter_received_answers_total")).
 
 %% -------------------------------------------------------------------
 gather_statistics() ->
@@ -130,9 +133,12 @@ gather_statistics() ->
 gather_statistics(_Config) ->
     S = [{{{0,257,1},send},1},
          {{{unknown,0},recv,discarded},2618},
-         {{{0,257,0},recv,{'Result-Code',2001}},1}],
-    R = #{messages => #{
-        [{svc,testsvc}, {peer,<<"testpeer">>}, {direction,recv}, {type,answer}, {msg,'CEA'}, {rc,2001}] => 1,
-        [{svc,testsvc}, {peer,<<"testpeer">>}, {direction,recv}, {type,answer}, {msg,unknown}, {rc,discarded}] => 2618,
-        [{svc,testsvc}, {peer,<<"testpeer">>}, {direction,send}, {type,request}, {msg,'CER'}] => 1}},
+         {{{0,257,0},recv,{'Result-Code',2001}},1},
+         {{{0,257,0},recv,{'S6a_Experimental-Result',10415,5001}},5}],
+    R = #{sent_requests_total =>
+	          #{[{application_id,0}, {msg,'CER'}] => 1},
+	      received_answers_total =>
+	          #{[{application_id,0}, {msg,'CEA'}, {result_code,2001}] => 1,
+		        [{application_id,unknown}, {msg,unknown}, {result_code,discarded}] => 2618,
+                [{application_id,0}, {msg,'CEA'}, {experimental_result_code,5001}] => 5}},
     ?match(R, prometheus_diameter_collector:gather_statistics(testsvc, <<"testpeer">>, S, [], #{})).
